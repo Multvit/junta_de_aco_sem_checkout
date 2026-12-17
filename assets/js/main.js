@@ -276,49 +276,78 @@ const CONFIG = {
   }
 
   /* ---------- Cápsulas flutuando (canvas) ----------
-     Cápsulas de duas cores sobem devagar, girando no próprio eixo
-     (o giro achata a cápsula, como se virasse em 3D). */
-  const css = getComputedStyle(document.documentElement);
-  const SUN = css.getPropertyValue("--sun-rgb").trim() || "247,202,22";
-  const LILAC = css.getPropertyValue("--lilac-rgb").trim() || "207,168,245";
-  const CREAM = css.getPropertyValue("--cream-rgb").trim() || "247,243,250";
+     Cápsulas gelatinosas de colágeno (softgel): ovais, vermelhas e translúcidas,
+     com brilho suave. Sobem devagar, balançando e girando de leve. As menores
+     ficam mais ao fundo: mais lentas, mais apagadas e levemente desfocadas. */
+  function softgelSprite(soft) {
+    // Desenha a cápsula uma única vez num canvas próprio e reaproveita em todos os frames
+    const W = 128, H = 80, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d"), rx = 58, ry = 34, cx = W / 2, cy = H / 2;
+    if (soft) g.filter = "blur(2.2px)";
+    const oval = () => { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); };
+    // corpo: vermelho profundo nas bordas, mais claro no centro (luz atravessando o gel)
+    const body = g.createRadialGradient(cx - 6, cy + 8, 4, cx, cy, rx);
+    body.addColorStop(0, "rgba(214,52,46,0.95)");
+    body.addColorStop(0.4, "rgba(168,18,30,0.95)");
+    body.addColorStop(0.8, "rgba(110,6,22,0.97)");
+    body.addColorStop(1, "rgba(62,2,14,0.98)");
+    oval(); g.fillStyle = body; g.fill();
+    g.save(); oval(); g.clip();
+    // brilho interno na parte de baixo (luz que passa pelo gel)
+    const inner = g.createRadialGradient(cx + 4, cy + ry * 0.75, 2, cx + 4, cy + ry * 0.75, rx * 0.8);
+    inner.addColorStop(0, "rgba(255,110,90,0.22)"); inner.addColorStop(1, "rgba(255,110,90,0)");
+    g.fillStyle = inner; g.fillRect(0, 0, W, H);
+    // costura discreta ao longo da cápsula
+    g.beginPath(); g.moveTo(cx - rx, cy + 6); g.quadraticCurveTo(cx, cy - 2, cx + rx, cy + 6);
+    g.strokeStyle = "rgba(255,200,190,0.08)"; g.lineWidth = 1.2; g.stroke();
+    // reflexo principal, suave, no alto à esquerda
+    g.save(); g.translate(cx - rx * 0.3, cy - ry * 0.52); g.rotate(-0.18); g.scale(1, 0.34);
+    const hi = g.createRadialGradient(0, 0, 0, 0, 0, rx * 0.5);
+    hi.addColorStop(0, "rgba(255,255,255,0.85)"); hi.addColorStop(0.5, "rgba(255,240,236,0.3)"); hi.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = hi; g.beginPath(); g.arc(0, 0, rx * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
+    // pontinho de luz e reflexo fraco embaixo à direita
+    g.fillStyle = "rgba(255,255,255,0.75)"; g.beginPath(); g.ellipse(cx - rx * 0.5, cy - ry * 0.42, 3.2, 1.8, -0.3, 0, Math.PI * 2); g.fill();
+    const lo = g.createRadialGradient(cx + rx * 0.45, cy + ry * 0.5, 0, cx + rx * 0.45, cy + ry * 0.5, rx * 0.35);
+    lo.addColorStop(0, "rgba(255,200,190,0.22)"); lo.addColorStop(1, "rgba(255,200,190,0)");
+    g.fillStyle = lo; g.fillRect(0, 0, W, H);
+    g.restore();
+    // contorno de luz bem fino
+    oval(); g.strokeStyle = "rgba(255,150,140,0.22)"; g.lineWidth = 1; g.stroke();
+    return c;
+  }
   function capsules(canvas, opts) {
     if (!canvas || reduce) return;
     const ctx = canvas.getContext("2d");
+    const SHARP = softgelSprite(false), SOFT = softgelSprite(true), RATIO = SHARP.height / SHARP.width;
     let w = 0, h = 0, dpr = 1, running = false, ps = [];
     const host = canvas.parentElement;
     const mobile = () => innerWidth < 900;
-    const pickColor = () => { const r = Math.random(); return r < 0.45 ? CREAM : r < 0.75 ? LILAC : SUN; };
-    const make = init => ({
-      x: Math.random() * w, y: init ? Math.random() * h : h + 30 * dpr,
-      s: (Math.random() * 7 + 6) * dpr, vy: (Math.random() * 0.3 + 0.16) * dpr,
-      sw: Math.random() * 0.5 + 0.2, amp: (Math.random() * 24 + 12) * dpr, ph: Math.random() * 6.28,
-      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.01,
-      flip: Math.random() * 6.28, vf: Math.random() * 0.018 + 0.006,
-      c: pickColor(), c2: Math.random() < 0.5 ? SUN : CREAM, o: Math.random() * 0.22 + 0.14, outline: Math.random() < 0.4,
-    });
-    function capsule(p, x, y) {
-      const L = p.s * 1.25, R = p.s * 0.55; // meio comprimento e raio
-      const sy = Math.max(0.2, Math.abs(Math.cos(p.flip)));
-      const a = p.o * Math.min(1, y / (h * 0.15) + 0.1);
+    const make = init => {
+      const depth = Math.random(); // 0 = fundo, 1 = frente
+      return {
+        x: Math.random() * w, y: init ? Math.random() * h : h + 30 * dpr,
+        s: (7 + depth * 9) * dpr,                      // meia largura em px
+        vy: (0.12 + depth * 0.22) * dpr,
+        sw: Math.random() * 0.4 + 0.15, amp: (Math.random() * 18 + 10) * dpr, ph: Math.random() * 6.28,
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.006,
+        flip: Math.random() * 6.28, vf: Math.random() * 0.012 + 0.004,
+        o: 0.16 + depth * 0.3, soft: depth < 0.35,
+      };
+    };
+    function draw(p, x, y) {
+      const fade = Math.min(1, y / (h * 0.15) + 0.1);   // some suavemente no topo
+      const sy = 0.78 + 0.22 * Math.cos(p.flip);       // leve giro em 3D, sem achatar demais
+      const dw = p.s * 2, dh = dw * RATIO;
       ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.scale(1, sy);
-      const body = () => { ctx.beginPath(); ctx.moveTo(-L + R, -R); ctx.lineTo(L - R, -R); ctx.arc(L - R, 0, R, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-L + R, R); ctx.arc(-L + R, 0, R, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); };
-      if (p.outline) {
-        body(); ctx.strokeStyle = `rgba(${p.c},${a * 1.7})`; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, -R); ctx.lineTo(0, R); ctx.stroke();
-      } else {
-        body(); ctx.save(); ctx.clip();
-        ctx.fillStyle = `rgba(${p.c},${a})`; ctx.fillRect(-L, -R, L, R * 2);
-        ctx.fillStyle = `rgba(${p.c2},${a})`; ctx.fillRect(0, -R, L, R * 2);
-        ctx.fillStyle = `rgba(255,255,255,${a * 0.8})`; ctx.fillRect(-L + R, -R * 0.6, L * 1.2, R * 0.28);
-        ctx.restore();
-      }
+      ctx.globalAlpha = p.o * fade;
+      ctx.drawImage(p.soft ? SOFT : SHARP, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
     }
     function resize() {
       dpr = Math.min(devicePixelRatio || 1, 2);
       w = canvas.width = host.clientWidth * dpr; h = canvas.height = host.clientHeight * dpr;
-      ps = Array.from({ length: mobile() ? opts.mobile : opts.desktop }, () => make(true));
+      ps = Array.from({ length: mobile() ? opts.mobile : opts.desktop }, () => make(true)).sort((a, b) => a.s - b.s);
     }
     let t = 0;
     function frame() {
@@ -326,9 +355,9 @@ const CONFIG = {
       t += 0.016; ctx.clearRect(0, 0, w, h);
       for (let i = 0; i < ps.length; i++) {
         const p = ps[i];
-        p.y -= p.vy; p.rot += p.vr + Math.sin(t * p.sw + p.ph) * 0.003; p.flip += p.vf;
+        p.y -= p.vy; p.rot += p.vr + Math.sin(t * p.sw + p.ph) * 0.002; p.flip += p.vf;
         if (p.y < -30 * dpr) { ps[i] = make(false); continue; }
-        capsule(p, p.x + Math.sin(t * p.sw + p.ph) * p.amp, p.y);
+        draw(p, p.x + Math.sin(t * p.sw + p.ph) * p.amp, p.y);
       }
       requestAnimationFrame(frame);
     }
@@ -342,6 +371,6 @@ const CONFIG = {
     document.addEventListener("visibilitychange", () => { if (document.hidden) running = false; else { io.unobserve(host); io.observe(host); } });
   }
 
-  capsules($("#fx"), { desktop: 24, mobile: 11 });
-  capsules($("#fx2"), { desktop: 16, mobile: 8 });
+  capsules($("#fx"), { desktop: 18, mobile: 9 });
+  capsules($("#fx2"), { desktop: 12, mobile: 6 });
 })();
