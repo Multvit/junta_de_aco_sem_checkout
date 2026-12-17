@@ -276,7 +276,7 @@ const CONFIG = {
   }
 
   /* ---------- Cápsulas flutuando (canvas) ----------
-     Cápsulas gelatinosas de colágeno (softgel): ovais, vermelhas e translúcidas,
+     Cápsulas gelatinosas de colágeno (softgel): ovais, roxas como o rótulo e translúcidas,
      com brilho suave. Sobem devagar, balançando e girando de leve. As menores
      ficam mais ao fundo: mais lentas, mais apagadas e levemente desfocadas. */
   function softgelSprite(soft) {
@@ -288,32 +288,32 @@ const CONFIG = {
     const oval = () => { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); };
     // corpo: vermelho profundo nas bordas, mais claro no centro (luz atravessando o gel)
     const body = g.createRadialGradient(cx - 6, cy + 8, 4, cx, cy, rx);
-    body.addColorStop(0, "rgba(214,52,46,0.95)");
-    body.addColorStop(0.4, "rgba(168,18,30,0.95)");
-    body.addColorStop(0.8, "rgba(110,6,22,0.97)");
-    body.addColorStop(1, "rgba(62,2,14,0.98)");
+    body.addColorStop(0, "rgba(176,92,232,0.95)");
+    body.addColorStop(0.4, "rgba(124,30,184,0.95)");
+    body.addColorStop(0.8, "rgba(84,0,134,0.97)");
+    body.addColorStop(1, "rgba(44,0,76,0.98)");
     oval(); g.fillStyle = body; g.fill();
     g.save(); oval(); g.clip();
     // brilho interno na parte de baixo (luz que passa pelo gel)
     const inner = g.createRadialGradient(cx + 4, cy + ry * 0.75, 2, cx + 4, cy + ry * 0.75, rx * 0.8);
-    inner.addColorStop(0, "rgba(255,110,90,0.22)"); inner.addColorStop(1, "rgba(255,110,90,0)");
+    inner.addColorStop(0, "rgba(214,170,255,0.24)"); inner.addColorStop(1, "rgba(214,170,255,0)");
     g.fillStyle = inner; g.fillRect(0, 0, W, H);
     // costura discreta ao longo da cápsula
     g.beginPath(); g.moveTo(cx - rx, cy + 6); g.quadraticCurveTo(cx, cy - 2, cx + rx, cy + 6);
-    g.strokeStyle = "rgba(255,200,190,0.08)"; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = "rgba(230,205,255,0.1)"; g.lineWidth = 1.2; g.stroke();
     // reflexo principal, suave, no alto à esquerda
     g.save(); g.translate(cx - rx * 0.3, cy - ry * 0.52); g.rotate(-0.18); g.scale(1, 0.34);
     const hi = g.createRadialGradient(0, 0, 0, 0, 0, rx * 0.5);
-    hi.addColorStop(0, "rgba(255,255,255,0.85)"); hi.addColorStop(0.5, "rgba(255,240,236,0.3)"); hi.addColorStop(1, "rgba(255,255,255,0)");
+    hi.addColorStop(0, "rgba(255,255,255,0.85)"); hi.addColorStop(0.5, "rgba(244,236,255,0.3)"); hi.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = hi; g.beginPath(); g.arc(0, 0, rx * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
     // pontinho de luz e reflexo fraco embaixo à direita
     g.fillStyle = "rgba(255,255,255,0.75)"; g.beginPath(); g.ellipse(cx - rx * 0.5, cy - ry * 0.42, 3.2, 1.8, -0.3, 0, Math.PI * 2); g.fill();
     const lo = g.createRadialGradient(cx + rx * 0.45, cy + ry * 0.5, 0, cx + rx * 0.45, cy + ry * 0.5, rx * 0.35);
-    lo.addColorStop(0, "rgba(255,200,190,0.22)"); lo.addColorStop(1, "rgba(255,200,190,0)");
+    lo.addColorStop(0, "rgba(220,190,255,0.22)"); lo.addColorStop(1, "rgba(220,190,255,0)");
     g.fillStyle = lo; g.fillRect(0, 0, W, H);
     g.restore();
     // contorno de luz bem fino
-    oval(); g.strokeStyle = "rgba(255,150,140,0.22)"; g.lineWidth = 1; g.stroke();
+    oval(); g.strokeStyle = "rgba(207,168,245,0.3)"; g.lineWidth = 1; g.stroke();
     return c;
   }
   function capsules(canvas, opts) {
@@ -332,7 +332,7 @@ const CONFIG = {
         sw: Math.random() * 0.4 + 0.15, amp: (Math.random() * 18 + 10) * dpr, ph: Math.random() * 6.28,
         rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.006,
         flip: Math.random() * 6.28, vf: Math.random() * 0.012 + 0.004,
-        o: 0.16 + depth * 0.3, soft: depth < 0.35,
+        o: 0.22 + depth * 0.34, soft: depth < 0.35,
       };
     };
     function draw(p, x, y) {
